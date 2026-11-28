@@ -1,0 +1,14 @@
+transformers
+accelerate
+peft
+bitsandbytes
+trl
+datasets
+sentence-transformers
+faiss-cpu
+networkx
+SPARQLWrapper
+pyyaml
+wandb
+pandas
+tqdm

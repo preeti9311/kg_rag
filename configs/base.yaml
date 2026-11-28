@@ -1,0 +1,21 @@
+
+model:
+  name: "meta-llama/Llama-3.1-8B-Instruct"
+  embedding_model: "facebook/contriever"
+
+seed: 42
+
+retrieval:
+  hops: 2
+  top_k: 10
+  M: 20
+  K_max: 50
+
+scoring:
+  alpha: 0.4
+  beta: 0.3
+  gamma: 0.3
+
+thresholds:
+  entity_linking: 0.7
+  confidence: 0.5
