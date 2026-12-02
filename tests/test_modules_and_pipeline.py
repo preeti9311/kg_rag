@@ -221,6 +221,14 @@ class TestModulesAndPipeline(unittest.TestCase):
         self.assertEqual(len(entries), 6)
         self.assertTrue((Path(self.td.name) / "master_comparison.csv").exists())
 
+        from experiments.report_generator import generate_professor_report
+        rep = generate_professor_report(
+            registry_path=Path(self.td.name) / "registry.json",
+            out_dir=Path(self.td.name),
+        )
+        self.assertTrue(rep["report_md"].exists())
+        self.assertIn("full_kgrag", rep["report_md"].read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()
