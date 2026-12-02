@@ -147,12 +147,12 @@ def score_edges(
         else:
             l_sc = 0.5 if not use_llm_eval else 0.0
 
-        if use_centrality:
+        if use_centrality and triple in llm_allowed:
             if e2 not in deg_cache:
                 deg_cache[e2] = adapter.degree(e2)
             c_sc = compute_centrality(deg_cache[e2])
         else:
-            c_sc = 0.5
+            c_sc = 0.5 if not use_centrality else 0.0
 
         # Normalize effective weights when sub-components are ablated
         w_a = alpha

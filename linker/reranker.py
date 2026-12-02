@@ -19,30 +19,46 @@ class RankedCandidate:
     decision: str
 
 
+ONTOLOGY_SYNONYMS = {
+    "film": {"film", "movie", "cinema", "creativework", "director", "starring", "actor", "screenplay"},
+    "movie": {"film", "movie", "cinema", "creativework", "director", "starring", "actor"},
+    "person": {"person", "people", "human", "actor", "director", "politician", "athlete", "artist", "birthplace"},
+    "people": {"person", "people", "human", "actor", "director", "politician", "athlete", "artist"},
+    "location": {"location", "place", "populatedplace", "city", "country", "settlement", "airport", "region"},
+    "organization": {"organization", "organisation", "company", "university", "college", "band", "group", "government"},
+    "music": {"music", "musicalwork", "musicalartist", "band", "album", "song", "artist"},
+    "sports": {"sports", "sport", "team", "athlete", "league", "stadium"},
+    "book": {"book", "writtenwork", "novel", "author", "literature"},
+}
+
+
 def compute_ontology_compatibility(
     entity_info: EntityInfo,
     expected_types: Sequence[str],
 ) -> float:
     """Compute [0, 1] compatibility between KG entity types/relations and question type constraints."""
-    if not expected_types:
-        return 0.5
     ent_tokens = set()
     for t in entity_info.types:
         ent_tokens.update(str(t).lower().replace("_", " ").replace(".", " ").replace("/", " ").split())
     for r in entity_info.relations:
         ent_tokens.update(str(r).lower().replace("_", " ").replace(".", " ").split())
     if not ent_tokens:
-        return 0.3
+        # Unlinked or empty KG node with zero relations/types cannot support multi-hop RAG
+        return 0.0
+    if not expected_types:
+        return 0.5
 
     exp_tokens = set()
     for et in expected_types:
-        exp_tokens.update(str(et).lower().replace("_", " ").split())
+        for tok in str(et).lower().replace("_", " ").split():
+            exp_tokens.add(tok)
+            exp_tokens.update(ONTOLOGY_SYNONYMS.get(tok, ()))
     if not exp_tokens:
         return 0.5
 
     overlap = ent_tokens & exp_tokens
     if overlap:
-        return min(1.0, 0.65 + 0.35 * (len(overlap) / len(exp_tokens)))
+        return min(1.0, 0.70 + 0.30 * min(1.0, len(overlap) / max(1, len(expected_types))))
     return 0.1
 
 

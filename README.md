@@ -39,6 +39,11 @@ Open [notebooks/kaggle_experiment_runner.ipynb](notebooks/kaggle_experiment_runn
 python -m experiments.runner --preset full_kgrag --dataset webqsp --split val --limit 20
 ```
 
+### Run Real-Time Question Answering (Architecture Pipeline)
+```bash
+python -m experiments.realtime --backend dbpedia_live --question "Which other films did the director of Titanic direct?"
+```
+
 ## Documentation
 - [PROJECT_AUDIT.md](PROJECT_AUDIT.md)
 - [BTP_PROGRESS.md](BTP_PROGRESS.md)
