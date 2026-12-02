@@ -1,49 +1,48 @@
 # Trustworthy Knowledge Graph RAG (KG-RAG)
 
-## Project Overview
+**Project Title:** *Trustworthy Knowledge Graph Retrieval-Augmented Generation (KG-RAG): Enhancing Entity Linking and Confidence-Aware Noise Pruning for Hallucination Reduction*
 
-This project aims to improve the trustworthiness of Knowledge
-Graph Retrieval-Augmented Generation by addressing entity
-linking errors and retrieval noise.
+## Architecture Overview
 
-## Research Objectives
+1. **Module 1 — Hybrid Entity Linker (`linker/`):** Zero-shot LLM mention & ontology-type extraction + FAISS dense alias retrieval (`facebook/contriever`) + ontology-constrained re-ranking.
+2. **Module 2 — Confidence-Aware Multi-Hop Expansion (`expand/`):** Iterative 1-hop/2-hop expansion with duplicate-relation merging, edge scoring $\text{Score}(e_1,r,e_2) = \alpha \cdot \text{Sim}(Q,r) + \beta \cdot \text{LLM\_Eval}(Q,e_2) + \gamma \cdot \text{Centrality}(e_2)$ (single-forward-pass digit probabilities), and dynamic threshold pruning ($\tau$).
+3. **Module 3 — Noise-Resilient CoT Summarizer (`sft/`):** CVT-bridged subgraph verbalization + QLoRA fine-tuned `meta-llama/Llama-3.1-8B-Instruct` trained on CoT rationales, noisy-context negatives, and explicit `"I don't know"` refusal triggers.
 
-1. Hybrid Entity Linking
-2. Confidence-Aware Multi-Hop Expansion
-3. Noise-Resilient Answer Generation
-4. Hallucination Reduction through Evidence Grounding
+## Repository Structure
 
-## Proposed Architecture
+```text
+kg_rag/
+  adapters/         # KGAdapter, FreebaseAdapter (WebQSP), DBpediaAdapter (Head2Tail), CRAGAdapter
+  baselines/        # Naive (1/2-hop), Ranked (v2/v3), Tool-Calling, KERAG, ToG
+  configs/          # base.yaml
+  eval/             # Mutually-exclusive QA metrics (A, H, M, T = A - H, F1) & error analysis
+  expand/           # Module 2: confidence scoring, expansion, val tuner
+  experiments/      # Modular pipeline, registry, CLI runner, Kaggle suite
+  linker/           # Module 1: LLM mention extractor, FAISS dense index, ontology reranker
+  notebooks/        # Preserved btp-main_existing.ipynb + turnkey kaggle_experiment_runner.ipynb
+  sft/              # Module 3: verbalizer, train-only CoT SFT builder, QLoRA trainer, CoT summarizer
+  splits/           # Stratified splitting & zero-leakage validation
+  tests/            # Unit & integration tests
+  utils/            # Environment-aware paths, YAML/dataclass config, LLM wrapper, seed
+```
 
-Question
-    ↓
-Hybrid Entity Linker
-    ↓
-Confidence-Aware Knowledge Graph Expansion
-    ↓
-Noise Pruning
-    ↓
-Evidence-Grounded Answer Generation
-    ↓
-Answer or Abstention
+## Quick Start
 
-## Modules
+### Run Local Unit Tests (CPU)
+```bash
+python -m unittest discover -s tests -t . -v
+```
 
-- Module 1: Hybrid Entity Linker
-- Module 2: Confidence-Aware Expansion
-- Module 3: Noise-Resilient Summarizer
+### Run on Kaggle Tesla T4
+Open [notebooks/kaggle_experiment_runner.ipynb](notebooks/kaggle_experiment_runner.ipynb) on Kaggle with GPU T4 and `HF_TOKEN` secret enabled, or run:
+```bash
+python -m experiments.runner --preset full_kgrag --dataset webqsp --split val --limit 20
+```
 
-## Technology Stack
-
-- Python
-- PyTorch
-- Hugging Face Transformers
-- Sentence Transformers
-- FAISS
-- NetworkX
-- PEFT / QLoRA
-- Kaggle / Google Colab
-
-## Project Status
-
-Phase 0: Infrastructure Setup
+## Documentation
+- [PROJECT_AUDIT.md](PROJECT_AUDIT.md)
+- [BTP_PROGRESS.md](BTP_PROGRESS.md)
+- [RESEARCH_METHODOLOGY.md](RESEARCH_METHODOLOGY.md)
+- [EXPERIMENT_LOG.md](EXPERIMENT_LOG.md)
+- [IMPLEMENTATION_NOTES.md](IMPLEMENTATION_NOTES.md)
+- [DEVIATIONS.md](DEVIATIONS.md)
