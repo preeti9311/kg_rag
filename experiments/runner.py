@@ -19,7 +19,7 @@ from eval.error_analysis import summarize_errors
 from eval.metrics import evaluate_qa_predictions, save_evaluation_outputs
 from utils.config import ExperimentConfig
 from utils.llm import HuggingFaceLLMClient, LLMClient
-from utils.paths import REPO_ROOT, RESULTS, default_webqsp_db
+from utils.paths import DATASETS, REPO_ROOT, RESULTS, default_webqsp_db
 from utils.seed import set_seed
 
 from .pipeline import TrustworthyKGRAGPipeline
@@ -150,7 +150,7 @@ def _load_dataset_items(cfg: ExperimentConfig):
         return items, make_fb
 
     if cfg.dataset == "head2tail":
-        data_path = REPO_ROOT / "data" / "datasets" / f"head2tail_{cfg.split}.json"
+        data_path = Path(DATASETS) / f"head2tail_{cfg.split}.json"
         items = load_head2tail_questions(data_path)
 
         def make_dbp(item):
@@ -159,7 +159,7 @@ def _load_dataset_items(cfg: ExperimentConfig):
         return items, make_dbp
 
     if cfg.dataset == "crag":
-        data_path = REPO_ROOT / "data" / "datasets" / f"crag_{cfg.split}.json"
+        data_path = Path(DATASETS) / f"crag_{cfg.split}.json"
         items = load_crag_questions(data_path)
 
         def make_crag(item):
