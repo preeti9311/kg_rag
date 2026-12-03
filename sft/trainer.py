@@ -58,14 +58,28 @@ def train_qlora_cot_summarizer(cfg: QLoRATrainConfig, hf_token: Optional[str] = 
         bnb_4bit_use_double_quant=True,
         bnb_4bit_compute_dtype=torch.float16,
     )
+
+    # Pin the entire 4-bit model to a single GPU (avoids TRL SFTTrainer cuda:0/cuda:1 mismatch on T4 x2)
+    if torch.cuda.is_available():
+        target_gpu = max(
+            range(torch.cuda.device_count()),
+            key=lambda i: torch.cuda.mem_get_info(i)[0],
+        )
+        torch.cuda.set_device(target_gpu)
+        device_map = {"": target_gpu}
+    else:
+        target_gpu = None
+        device_map = "cpu"
+
     model = AutoModelForCausalLM.from_pretrained(
         cfg.model_name,
         quantization_config=bnb_config,
-        device_map="auto",
+        device_map=device_map,
         dtype=torch.float16,
         token=hf_token,
     )
-    model = prepare_model_for_kbit_training(model)
+    model.config.use_cache = False
+    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
 
     lora_cfg = LoraConfig(
         r=cfg.lora_r,
@@ -98,12 +112,14 @@ def train_qlora_cot_summarizer(cfg: QLoRATrainConfig, hf_token: Optional[str] = 
         logging_steps=10,
         save_strategy="epoch",
         fp16=True,
+        gradient_checkpointing=True,
+        optim="paged_adamw_8bit",
         seed=cfg.seed,
         report_to="none",
     )
 
-    if torch.cuda.is_available():
-        torch.cuda.reset_peak_memory_stats()
+    if torch.cuda.is_available() and target_gpu is not None:
+        torch.cuda.reset_peak_memory_stats(target_gpu)
 
     t0 = time.time()
     trainer = SFTTrainer(
@@ -114,7 +130,11 @@ def train_qlora_cot_summarizer(cfg: QLoRATrainConfig, hf_token: Optional[str] = 
     )
     train_res = trainer.train()
     elapsed = time.time() - t0
-    peak_vram_gb = round(torch.cuda.max_memory_allocated() / (1024 ** 3), 3) if torch.cuda.is_available() else 0.0
+    peak_vram_gb = (
+        round(torch.cuda.max_memory_allocated(target_gpu) / (1024 ** 3), 3)
+        if torch.cuda.is_available() and target_gpu is not None
+        else 0.0
+    )
 
     adapter_dir = out_dir / "adapter"
     trainer.model.save_pretrained(str(adapter_dir))
