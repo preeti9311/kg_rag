@@ -90,6 +90,19 @@ def train_qlora_cot_summarizer(cfg: QLoRATrainConfig, hf_token: Optional[str] = 
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
     )
     model = get_peft_model(model, lora_cfg)
+
+    # Tesla T4 (sm_75) does not support GradScaler unscaling on BFloat16 tensors:
+    # cast all trainable params (LoRA) to float32 and any residual bf16 frozen weights/buffers to float16.
+    for param in model.parameters():
+        if param.requires_grad:
+            if param.dtype != torch.float32:
+                param.data = param.data.to(torch.float32)
+        elif param.dtype == torch.bfloat16:
+            param.data = param.data.to(torch.float16)
+    for buf in model.buffers():
+        if buf.dtype == torch.bfloat16:
+            buf.data = buf.data.to(torch.float16)
+
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total_params = sum(p.numel() for p in model.parameters())
 
